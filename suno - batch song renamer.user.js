@@ -19,8 +19,8 @@
 
     const styles = `
         #suno-rename-modal {
-            position: fixed; top: 15px; right: 15px; width: 340px;
-            height: 80vh; max-height: calc(100vh - 30px); background: #111; border: 1px solid #333; color: #eee;
+            position: fixed; top: 100px; right: 15px; width: 340px;
+            height: auto; max-height: calc(100vh - 160px); background: #111; border: 1px solid #333; color: #eee;
             padding: 12px; border-radius: 10px; z-index: 999999;
             font-family: sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,0.9);
             display: none; font-size: 11px; flex-direction: column;
