@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         suno: playing highlight & autoscroll
-// @version      2026.12.09.0425
+// @name         suno - playing highlight + autoscroll
+// @version      2026.12.09.0521
 // @description  emphasizes song currently playing, scrolls it into view if autoscroll button is enabled, but only if the mouse is not hovering over the list
 // @author       hg42
 // @downloadURL  https://github.com/hg42/suno-userscripts/raw/refs/heads/main/suno%20-%20playing%20highlight%20+%20autoscroll.user.js

@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         suno: batch song renamer
-// @version      2026.12.09.0334
+// @name         suno - batch song renamer
+// @version      2026.12.09.0521
 // @description  batch renames songs with auto-apply, in selected items if any, manual sorting, reverse processing, and variables
 // @author       hg42
 // @downloadURL  https://github.com/hg42/suno-userscripts/raw/refs/heads/main/suno%20-%20batch%20song%20renamer.user.js
