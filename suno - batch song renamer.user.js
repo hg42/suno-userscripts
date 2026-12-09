@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         suno: batch song renamer
-// @version      2026.07.31.119
+// @version      2026.12.09.0208
 // @description  batch renames songs with auto-apply, manual sorting, reverse processing, and variables
 // @author       hg42
 // @namespace    https://github.com/hg42/suno-userscripts
@@ -842,11 +842,12 @@
     // --- DOM INJECTION ---
     const injectTrigger = () => {
         if (document.getElementById('suno-rename-trigger')) return;
-        const filterBtn = Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('Filters'));
-        if (filterBtn?.parentNode?.parentNode) {
+        //const filterBtn = Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('Filters'));
+        const filterBtn = document.querySelector('a[href*="trash"]');
+        if (filterBtn?.parentElement) {
             const btn = document.createElement('button');
             btn.id = 'suno-rename-trigger'; btn.innerText = 'Rename';
-            filterBtn.parentNode.append(btn);
+            filterBtn.parentElement.append(btn);
             btn.onclick = () => {
                 document.getElementById('suno-rename-modal').style.display = 'flex';
                 renderChips();
