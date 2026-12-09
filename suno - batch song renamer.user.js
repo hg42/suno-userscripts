@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         suno: batch song renamer
-// @version      2026.12.09.0208
+// @version      2026.12.09.0250
 // @description  batch renames songs with auto-apply, manual sorting, reverse processing, and variables
 // @author       hg42
 // @namespace    https://github.com/hg42/suno-userscripts
@@ -190,6 +190,18 @@
 
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+    const findTitleInput = (row) => {
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement && row.contains(active) &&
+            active.type !== 'checkbox' && active.type !== 'hidden') {
+            return active;
+        }
+
+        return Array.from(row.querySelectorAll('input')).find(input =>
+            input.type !== 'checkbox' && input.type !== 'hidden' && !input.disabled
+        ) || null;
+    };
+
     // --- EXPORT/IMPORT REPLACEMENTS ---
     function exportReplacements() {
         const history = JSON.parse(localStorage.getItem('suno-h6') || '[]');
@@ -369,7 +381,7 @@
                                 if (editBtn) {
                                     editBtn.click();
                                     await sleep(300);
-                                    const input = row.querySelector('input');
+                                    const input = findTitleInput(row);
                                     if (input) {
                                         const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
                                             window.HTMLInputElement.prototype,
@@ -607,7 +619,7 @@
                         if (editBtn) {
                             editBtn.click();
                             await sleep(100);
-                            const input = row.querySelector('input');
+                            const input = findTitleInput(row);
                             if (input) {
                                 const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
                                     window.HTMLInputElement.prototype,
