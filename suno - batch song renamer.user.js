@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         suno: batch song renamer
-// @version      2026.12.09.0250
-// @description  batch renames songs with auto-apply, manual sorting, reverse processing, and variables
+// @version      2026.12.09.0334
+// @description  batch renames songs with auto-apply, in selected items if any, manual sorting, reverse processing, and variables
 // @author       hg42
+// @downloadURL  https://github.com/hg42/suno-userscripts/raw/refs/heads/main/suno%20-%20batch%20song%20renamer.user.js
 // @namespace    https://github.com/hg42/suno-userscripts
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=suno.com
 // @match        https://suno.com/*
@@ -200,6 +201,27 @@
         return Array.from(row.querySelectorAll('input')).find(input =>
             input.type !== 'checkbox' && input.type !== 'hidden' && !input.disabled
         ) || null;
+    };
+
+    const isRowSelected = (row) => {
+        return !!row.querySelector(
+            '.multi-select-button [role="checkbox"][aria-checked="true"], ' +
+            '.multi-select-button input[type="checkbox"]:checked'
+        );
+    };
+
+    const getRowId = (row) => {
+        const link = row.querySelector('a[href*="/song/"]');
+        return link ? link.getAttribute('href').split('/').pop() : null;
+    };
+
+    const getSelectedRowIds = () => {
+        return new Set(
+            Array.from(document.querySelectorAll('.clip-row'))
+                .filter(isRowSelected)
+                .map(getRowId)
+                .filter(Boolean)
+        );
     };
 
     // --- EXPORT/IMPORT REPLACEMENTS ---
@@ -469,6 +491,9 @@
         document.getElementById('stop-rename').style.display = 'inline-block';
 
         processedIds = new Set();
+        const selectedIds = getSelectedRowIds();
+        const onlySelected = selectedIds.size > 0;
+        console.log(onlySelected ? `Restricting rename to ${selectedIds.size} selected clips.` : 'No selection found, processing all clips.');
 
         // Build pattern list: always-apply patterns first (in order), then current pattern if exists
         const patterns = [...alwaysPatterns];
@@ -502,12 +527,13 @@
         let lastProcessedId = null;
 
         while (isRunning) {
-            const rows = Array.from(document.querySelectorAll('.clip-row'));
+            const allRows = Array.from(document.querySelectorAll('.clip-row'));
+            const rows = onlySelected ? allRows.filter(row => selectedIds.has(getRowId(row))) : allRows;
 
             // CRITICAL: Reverse array to process from bottom (oldest) to top (newest)
             rows.reverse();
 
-            console.log('got rows ' + rows.length)
+            console.log('got rows ' + rows.length + (onlySelected ? ' (selected only)' : ''));
 
             let processedInThisIteration = false;
 
