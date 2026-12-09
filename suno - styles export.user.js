@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         suno: styles export/import
 // @namespace    http://tampermonkey.net/
-// @version      2026.08.23.0060
+// @version      2026.12.09.0455
 // @description  Export and import styles in Suno via right-click context menu (handles lazy loading).
 // @author       hg42
+// @downloadURL  https://github.com/hg42/suno-userscripts/raw/refs/heads/main/suno%20-%20styles%20export.user.js
 // @namespace    https://github.com/hg42/suno-userscripts
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=suno.com
 // @match        https://suno.com/*
@@ -16,7 +17,8 @@
     // --- Configuration & State ---
     const MENU_ID = 'suno-custom-context-menu';
     const FILE_INPUT_ID = 'suno-style-import-input';
-    const DIALOG_SELECTOR = '[role="dialog"][aria-labelledby]';
+    const DIALOG_SELECTOR = '[role="dialog"][aria-label]';
+    let stylesDialogTrigger = null;
 
     // --- UI Setup ---
     function injectStyles() {
@@ -101,6 +103,33 @@
     }
 
     // --- Event Handlers ---
+    function isStylesPanel(element) {
+        if (!element?.querySelector) return false;
+        const search = element.querySelector('input[placeholder]');
+        return !!search && /search styles/i.test(search.placeholder) && !!element.querySelector('.group');
+    }
+
+    function findStylesPanel() {
+        return Array.from(document.querySelectorAll(DIALOG_SELECTOR))
+            .find(isStylesPanel) || null;
+    }
+
+    function findStylesScrollContainer(panel) {
+        const firstGroup = panel.querySelector('.group');
+        let element = firstGroup?.parentElement;
+
+        while (element && element !== panel) {
+            const style = window.getComputedStyle(element);
+            if ((style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+                element.scrollHeight > element.clientHeight) {
+                return element;
+            }
+            element = element.parentElement;
+        }
+
+        return panel.querySelector('.overflow-y-auto') || panel;
+    }
+
     function showMenu(x, y) {
         const menu = createContextMenu();
         menu.style.left = `${x}px`;
@@ -122,25 +151,22 @@
     // Event delegation
     document.addEventListener('contextmenu', (e) => {
         let menuTriggered = false;
+        stylesDialogTrigger = null;
 
-        // 1. Ziel: Der ursprüngliche Button
-        const firstButton = e.target.closest('button[aria-label~="style prompts"]');
-        if (firstButton && (e.target === firstButton || firstButton.contains(e.target))) {
+        const trigger = e.target.closest('button[aria-label]');
+        if (trigger && /saved styles|style prompts/i.test(trigger.getAttribute('aria-label') || '')) {
             menuTriggered = true;
+            stylesDialogTrigger = trigger;
         }
 
-        // 2. Ziel: Ein Rechtsklick auf den Hintergrund des Dialogs
-        const dialog = e.target.closest(DIALOG_SELECTOR);
-        if (!menuTriggered && dialog) {
+        const panel = findStylesPanel();
+        if (!menuTriggered && panel && (e.target === panel || panel.contains(e.target))) {
             const isInput = e.target.closest('input, textarea');
-            const isListItem = e.target.closest('.group');
-
-            if (!isInput && !isListItem) {
+            if (!isInput) {
                 menuTriggered = true;
             }
         }
 
-        // Menü anzeigen
         if (menuTriggered) {
             e.preventDefault();
             e.stopPropagation();
@@ -170,19 +196,20 @@
     }
 
     async function handleExport(format = 'json') {
-        const dialog = document.querySelector(DIALOG_SELECTOR);
-        if (!dialog) {
-            alert("Please open the styles dialog first.");
+        let panel = findStylesPanel();
+
+        if (!panel && stylesDialogTrigger?.isConnected) {
+            stylesDialogTrigger.click();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            panel = findStylesPanel();
+        }
+
+        if (!panel) {
+            alert("Please open the saved styles dialog first.");
             return;
         }
 
-        const container = dialog.querySelector('.flex.flex-col');
-        if (!container) {
-            alert("Could not find the styles list (.flex.flex-col) inside the dialog.");
-            return;
-        }
-
-        const scrollTarget = getScrollableParent(container);
+        const scrollTarget = findStylesScrollContainer(panel);
         console.log("Found scroll target:", scrollTarget);
 
         const extractedStyles = new Map();
@@ -194,13 +221,15 @@
         console.log(`Starting auto-scroll export (${format})...`);
 
         while (true) {
-            const groupRows = container.querySelectorAll('.group');
+            const groupRows = Array.from(scrollTarget.querySelectorAll('.group'))
+                .filter(group => group.querySelector('button[aria-label]'));
 
             groupRows.forEach(group => {
-                const titleEl = group.querySelector('span.text-sm');
+                const titleEl = group.querySelector('span.line-clamp-1') || group.querySelector('span.text-sm');
                 const promptEl = group.querySelector('span.text-xs');
+                const buttonTitle = group.querySelector('button[aria-label]')?.getAttribute('aria-label');
 
-                const title = titleEl ? titleEl.innerText.trim() : '';
+                const title = (titleEl ? titleEl.innerText.trim() : '') || (buttonTitle ? buttonTitle.trim() : '');
                 const prompt = promptEl ? promptEl.innerText.trim() : '';
 
                 if (title || prompt) {
